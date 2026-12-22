@@ -22,7 +22,7 @@ namespace winPEAS.Helpers.Search
         public static string SystemDrive = Environment.GetEnvironmentVariable("SystemDrive");
         private static string GlobalPattern = "*";
 
-        public static List<string> StaticExtensions = new List<string>() {
+        private static readonly HashSet<string> StaticExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             // archives
             ".7z", ".tar", ".zip", ".gz",
 
@@ -33,7 +33,7 @@ namespace winPEAS.Helpers.Search
             ".ico",
 
             // fonts
-            ".eot", ".fnt", ".fon", ".otf", ".odttf", ".ttc", ".ttf", ".woff", "woff2", "woff3",
+            ".eot", ".fnt", ".fon", ".otf", ".odttf", ".ttc", ".ttf", ".woff", ".woff2", ".woff3",
 
             // images
             ".bmp", ".emf", ".gif", ".pm",
@@ -41,9 +41,32 @@ namespace winPEAS.Helpers.Search
             ".png", ".psd", ".raw", ".svg", ".svgz", ".tif", ".tiff", ".webp",
         };
 
+        internal static bool ShouldRetainInventoryFile(string filename, string extension)
+        {
+            string ext = extension ?? string.Empty;
+            if (!StaticExtensions.Contains(ext)) return true;
+            if (!ext.Equals(".7z", StringComparison.OrdinalIgnoreCase) &&
+                !ext.Equals(".zip", StringComparison.OrdinalIgnoreCase)) return false;
+            string name = filename ?? string.Empty;
+            return name.Equals("MEMORY.7z", StringComparison.OrdinalIgnoreCase) ||
+                name.IndexOf("bitlocker", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                name.IndexOf("recovery", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                name.IndexOf("backup", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                name.IndexOf("credential", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         public static List<CustomFileInfo> GetFilesFast(string folder, string pattern = "*", HashSet<string> excludedDirs = null, bool isFoldersIncluded = false)
         {
             ConcurrentBag<CustomFileInfo> files = new ConcurrentBag<CustomFileInfo>();
+            if (string.IsNullOrWhiteSpace(folder)) return new List<CustomFileInfo>();
+            try
+            {
+                if (!CanTraverseDirectory(new DirectoryInfo(folder))) return new List<CustomFileInfo>();
+            }
+            catch (Exception)
+            {
+                return new List<CustomFileInfo>();
+            }
             IEnumerable<DirectoryInfo> startDirs = GetStartDirectories(folder, files, pattern, isFoldersIncluded);
             IList<DirectoryInfo> startDirsExcluded = new List<DirectoryInfo>();
             ConcurrentDictionary<string, byte> known_dirs = new ConcurrentDictionary<string, byte>();
@@ -70,89 +93,75 @@ namespace winPEAS.Helpers.Search
 
             Parallel.ForEach(startDirsExcluded, (d) =>
             {
-                var foundFiles = GetFiles(d.FullName, pattern);
-                foreach (var f in foundFiles)
+                VisitFiles(d.FullName, pattern, f =>
                 {
-                    if (f != null && !StaticExtensions.Contains(f.Extension.ToLower()))
+                    if (f != null && ShouldRetainInventoryFile(f.Name, f.Extension))
                     {
                         CustomFileInfo file_info = new CustomFileInfo(f.Name, f.Extension, f.FullName, f.Length, false);
                         files.Add(file_info);
 
-                        CustomFileInfo file_dir = new CustomFileInfo(f.Directory.Name, "", f.Directory.FullName, 0, true);
-                        if (known_dirs.TryAdd(file_dir.FullPath, 0))
+                        DirectoryInfo directory = f.Directory;
+                        string directoryPath = directory.FullName;
+                        if (known_dirs.TryAdd(directoryPath, 0))
                         {
-                            files.Add(file_dir);
+                            files.Add(new CustomFileInfo(directory.Name, "", directoryPath, 0, true));
                         }
                     }
-                }
+                });
             });
 
             return files.ToList();
         }
 
 
-        private static List<FileInfo> GetFiles(string folder, string pattern = "*")
+        private static bool CanTraverseDirectory(DirectoryInfo directory)
         {
-            DirectoryInfo dirInfo;
-            DirectoryInfo[] directories;
             try
             {
-                dirInfo = new DirectoryInfo(folder);
-                directories = dirInfo.GetDirectories();
-
-                if (directories.Length == 0)
-                {
-                    return new List<FileInfo>(dirInfo.GetFiles(pattern));
-                }
-            }
-            catch (UnauthorizedAccessException)
-            {
-                return new List<FileInfo>();
-            }
-            catch (PathTooLongException)
-            {
-                return new List<FileInfo>();
-            }
-            catch (DirectoryNotFoundException)
-            {
-                return new List<FileInfo>();
+                return (directory.Attributes & FileAttributes.ReparsePoint) == 0;
             }
             catch (Exception)
             {
-                return new List<FileInfo>();
+                return false;
             }
+        }
 
-            ConcurrentBag<FileInfo> result = new ConcurrentBag<FileInfo>();
+        private static void VisitFiles(string folder, string pattern, Action<FileInfo> visit)
+        {
+            var pending = new Stack<DirectoryInfo>();
+            pending.Push(new DirectoryInfo(folder));
 
-            Parallel.ForEach(directories, (d) =>
+            while (pending.Count > 0)
             {
-                foreach (var file in GetFiles(d.FullName, pattern))
+                DirectoryInfo current = pending.Pop();
+                if (!CanTraverseDirectory(current)) continue;
+
+                FileInfo[] currentFiles;
+                try
                 {
-                    result.Add(file);
+                    currentFiles = current.GetFiles(pattern);
                 }
-            });
-
-            try
-            {
-                foreach (var file in dirInfo.GetFiles(pattern))
+                catch (Exception)
                 {
-                    result.Add(file);
+                    // Access restrictions and transient paths are expected during inventory.
+                    currentFiles = new FileInfo[0];
+                }
+                foreach (FileInfo file in currentFiles)
+                    visit(file);
+
+                try
+                {
+                    foreach (DirectoryInfo child in current.GetDirectories())
+                    {
+                        if (CanTraverseDirectory(child)) pending.Push(child);
+                    }
+                }
+                catch (Exception)
+                {
+                    // Keep files already found in the current directory.
                 }
             }
-            catch (UnauthorizedAccessException)
-            {
-            }
-            catch (PathTooLongException)
-            {
-            }
-            catch (DirectoryNotFoundException)
-            {
-            }
-            catch (Exception)
-            {
-            }
 
-            return result.ToList();
         }
 
         private static IEnumerable<DirectoryInfo> GetStartDirectories(string folder, ConcurrentBag<CustomFileInfo> files, string pattern, bool isFoldersIncluded = false)
@@ -179,7 +188,7 @@ namespace winPEAS.Helpers.Search
 
                     foreach (var f in dirInfo.GetFiles(pattern))
                     {
-                        if (!StaticExtensions.Contains(f.Extension.ToLower()))
+                        if (ShouldRetainInventoryFile(f.Name, f.Extension))
                         {
                             if (Checks.Checks.IsLongPath || f.FullName.Length <= 260)
                                 files.Add(new CustomFileInfo(f.Name, f.Extension, f.FullName, f.Length, false));
@@ -189,6 +198,8 @@ namespace winPEAS.Helpers.Search
                         }
                     }
 
+                    // Keep linked folders visible in the inventory, but never recurse into them.
+                    directories = directories.Where(CanTraverseDirectory).ToArray();
                     if (directories.Length > 1) return new List<DirectoryInfo>(directories);
 
                     if (directories.Length == 0) return new List<DirectoryInfo>();
@@ -262,45 +273,112 @@ namespace winPEAS.Helpers.Search
 
         internal static IEnumerable<CustomFileInfo> SearchUserCredsFiles()
         {
-            var patterns = new List<string>
-            {
-                ".*credential.*",
-                ".*password.*"
-            };
-
             foreach (var file in RootDirUsers)
             {
-                //string extLower = file.Extension.ToLower();
+                if (!file.IsDirectory && IsCredentialFilename(file.Filename))
+                    yield return file;
+            }
+        }
 
-                if (!file.IsDirectory)
+        internal static bool IsCredentialFilename(string filename)
+        {
+            if (filename == null) return false;
+            string lowered = filename.ToLower();
+            return lowered.IndexOf("credential", StringComparison.Ordinal) >= 0 ||
+                lowered.IndexOf("password", StringComparison.Ordinal) >= 0;
+        }
+
+        internal const int MaxMessengerAndRecoveryArtifacts = 20;
+
+        internal static string ClassifyMessengerOrRecoveryFile(CustomFileInfo file)
+        {
+            if (file == null || file.IsDirectory || string.IsNullOrWhiteSpace(file.FullPath)) return null;
+            string path = file.FullPath.Replace('/', '\\');
+            string name = file.Filename ?? string.Empty;
+            string ext = (file.Extension ?? string.Empty).ToLowerInvariant();
+            const string appRoot = "\\AppData\\Roaming\\Output Messenger\\";
+            int rootIndex = path.IndexOf(appRoot, StringComparison.OrdinalIgnoreCase);
+            if (rootIndex >= 0)
+            {
+                string appRelative = path.Substring(rootIndex + appRoot.Length);
+                int userFolderEnd = appRelative.IndexOf('\\');
+                if (userFolderEnd > 0 && userFolderEnd <= 32)
                 {
-                    string nameLower = file.Filename.ToLower();
-                    //  string nameExtLower = nameLower + "." + extLower;
-
-                    foreach (var pattern in patterns)
-                    {
-                        if (Regex.IsMatch(nameLower, pattern, RegexOptions.IgnoreCase))
-                        {
-                            yield return file;
-
-                            break;
-                        }
-                    }
-
+                    string remaining = appRelative.Substring(userFolderEnd + 1);
+                    if (remaining.IndexOf('\\') < 0 &&
+                        (name.Equals("OM.db3", StringComparison.OrdinalIgnoreCase) ||
+                         name.Equals("OT.db3", StringComparison.OrdinalIgnoreCase)))
+                        return "messaging client database";
+                    if (remaining.StartsWith("Received Files\\", StringComparison.OrdinalIgnoreCase) &&
+                        (ext == ".pcap" || ext == ".pcapng" || ext == ".exe" ||
+                         ext == ".7z" || ext == ".zip"))
+                        return "messaging client received file";
                 }
             }
+            if ((ext == ".html" || ext == ".txt") &&
+                name.IndexOf("bitlocker", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "BitLocker recovery export candidate";
+            if (name.Equals("MEMORY.7z", StringComparison.OrdinalIgnoreCase))
+                return "compressed system memory dump candidate";
+            if ((ext == ".7z" || ext == ".zip") &&
+                (name.IndexOf("bitlocker", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 name.IndexOf("recovery", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 name.IndexOf("backup", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 name.IndexOf("credential", StringComparison.OrdinalIgnoreCase) >= 0))
+                return "backup/recovery archive candidate";
+            return null;
+        }
+
+        internal static List<string> SearchMessengerAndRecoveryArtifacts()
+        {
+            return SearchMessengerAndRecoveryArtifacts(RootDirCurrentUser, RootDirUsers);
+        }
+
+        internal static List<string> SearchMessengerAndRecoveryArtifacts(
+            IEnumerable<CustomFileInfo> current, IEnumerable<CustomFileInfo> users)
+        {
+            var findings = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            current = current ?? Enumerable.Empty<CustomFileInfo>();
+            users = users ?? Enumerable.Empty<CustomFileInfo>();
+            foreach (CustomFileInfo file in current.Concat(users))
+            {
+                string kind = ClassifyMessengerOrRecoveryFile(file);
+                if (kind == null || !seen.Add(file.FullPath)) continue;
+                if (findings.Count == MaxMessengerAndRecoveryArtifacts)
+                {
+                    findings.Add("[additional matching files omitted]");
+                    break;
+                }
+                findings.Add(file.FullPath + " [" + kind + "; " + file.Size + " bytes; contents not inspected]");
+            }
+            return findings;
         }
 
         internal static List<string> SearchUsersInterestingFiles()
         {
+            return SearchUsersInterestingFiles(RootDirCurrentUser);
+        }
+
+        internal static List<string> SearchUsersInterestingFiles(IEnumerable<CustomFileInfo> files)
+        {
             var result = new List<string>();
 
-            foreach (var file in RootDirCurrentUser)
+            foreach (var file in files ?? Enumerable.Empty<CustomFileInfo>())
             {
                 if (!file.IsDirectory)
                 {
                     string extLower = file.Extension.ToLower();
                     string nameLower = file.Filename.ToLower();
+
+                    if (extLower == ".wim")
+                    {
+                        // The current-user inventory is already available. Do not search another tree
+                        // or open image contents: a WIM filename is only a backup review lead.
+                        if (IsBackupWimPath(file.FullPath) && CanOpenLocalBackupWim(file.FullPath))
+                            result.Add(file.FullPath + " [readable local WIM backup candidate; contents not inspected]");
+                        continue;
+                    }
 
                     if (Patterns.WhitelistExtensions.Contains(extLower) ||
                         Patterns.WhiteListExactfilenamesWithExtensions.Contains(nameLower))
@@ -324,6 +402,55 @@ namespace winPEAS.Helpers.Search
             }
 
             return result;
+        }
+
+        internal static bool IsBackupWimPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return false;
+            string normalized = path.Replace('/', '\\');
+            // Reject UNC and relative paths; mapped network drives are rejected at open time.
+            if (normalized.Length < 4 || !char.IsLetter(normalized[0]) ||
+                normalized[1] != ':' || normalized[2] != '\\') return false;
+
+            string[] parts = normalized.Split('\\');
+            string name = parts[parts.Length - 1];
+            if (!name.EndsWith(".wim", StringComparison.OrdinalIgnoreCase)) return false;
+            string stem = name.Substring(0, name.Length - 4);
+            if (stem.Length == 0) return false;
+            foreach (string routine in new[] { "install", "boot", "winre", "winpe", "recovery" })
+                if (string.Equals(stem, routine, StringComparison.OrdinalIgnoreCase)) return false;
+
+            bool backupDirectory = false;
+            for (int i = 1; i < parts.Length - 1; i++)
+            {
+                string part = parts[i];
+                if (string.Equals(part, "Windows", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, "Program Files", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, "Program Files (x86)", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, "Recovery", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, "sources", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, "$Windows.~BT", StringComparison.OrdinalIgnoreCase)) return false;
+                if (string.Equals(part, "backup", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, "backups", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, "image", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, "images", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, "snapshot", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, "snapshots", StringComparison.OrdinalIgnoreCase)) backupDirectory = true;
+            }
+            return backupDirectory || stem.IndexOf("backup", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                stem.IndexOf("snapshot", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static bool CanOpenLocalBackupWim(string path)
+        {
+            try
+            {
+                if (new DriveInfo(path.Substring(0, 3)).DriveType != DriveType.Fixed) return false;
+                using (new FileStream(path, FileMode.Open, FileAccess.Read,
+                    FileShare.ReadWrite | FileShare.Delete)) { }
+                return true;
+            }
+            catch (Exception) { return false; }
         }
 
         internal static List<string> FindCachedGPPPassword()
@@ -353,92 +480,37 @@ namespace winPEAS.Helpers.Search
 
         internal static IEnumerable<string> SearchMcAfeeSitelistFiles()
         {
-            var allowedFilenames = new HashSet<string>
-            {
-                "sitelist.xml"
-            };
-
             string programDataPath = $"{SystemDrive}\\ProgramData\\";
             var programData = GetFilesFast(programDataPath, GlobalPattern);
 
-            var searchFiles = new List<CustomFileInfo>();
-            searchFiles.AddRange(ProgramFiles);
-            searchFiles.AddRange(ProgramFilesX86);
-            searchFiles.AddRange(programData);
-            searchFiles.AddRange(DocumentsAndSettings);
-            searchFiles.AddRange(RootDirUsers);
-
-            foreach (var file in searchFiles)
+            // Keep the inventory order without copying every entry into another list.
+            List<CustomFileInfo>[] inventories =
             {
-                if (!file.IsDirectory)
+                ProgramFiles, ProgramFilesX86, programData, DocumentsAndSettings, RootDirUsers
+            };
+            foreach (var inventory in inventories)
+            {
+                foreach (var file in inventory)
                 {
-                    string filenameToLower = file.Filename.ToLower();
-
-                    if (allowedFilenames.Contains(filenameToLower))
-                    {
+                    if (!file.IsDirectory && file.Filename.ToLower() == "sitelist.xml")
                         yield return file.FullPath;
-                    }
                 }
             }
         }
 
         internal static List<string> SearchCurrentUserDocs()
         {
-            var result = new List<string>();
-
-            var allowedRegexp = new List<string>
-            {
-                ".*diagram.*",
-            };
-
-            var allowedExtensions = new HashSet<string>()
-            {
-                ".doc",
-                ".docx",
-                ".vsd",
-                ".xls",
-                ".xlsx",
-                ".pdf",
-            };
-
-            foreach (var file in RootDirCurrentUser)
-            {
-                if (!file.IsDirectory)
-                {
-                    string extLower = file.Extension.ToLower();
-                    string nameLower = file.Filename.ToLower();
-
-                    if (allowedExtensions.Contains(extLower))
-                    {
-                        result.Add(file.FullPath);
-                    }
-                    else
-                    {
-                        foreach (var pattern in allowedRegexp)
-                        {
-                            if (Regex.IsMatch(nameLower, pattern, RegexOptions.IgnoreCase))
-                            {
-                                result.Add(file.FullPath);
-
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            return result;
+            return SearchDocs(RootDirCurrentUser);
         }
 
         internal static List<string> SearchUsersDocs()
         {
+            return SearchDocs(RootDirUsers);
+        }
+
+        private static List<string> SearchDocs(List<CustomFileInfo> files)
+        {
             var result = new List<string>();
-
-            var allowedRegexp = new List<string>
-            {
-                ".*diagram.*",
-            };
-
             var allowedExtensions = new HashSet<string>()
             {
                 ".doc",
@@ -449,28 +521,17 @@ namespace winPEAS.Helpers.Search
                 ".pdf",
             };
 
-            foreach (var file in RootDirUsers)
+            foreach (var file in files)
             {
                 if (!file.IsDirectory)
                 {
                     string extLower = file.Extension.ToLower();
                     string nameLower = file.Filename.ToLower();
 
-                    if (allowedExtensions.Contains(extLower))
+                    if (allowedExtensions.Contains(extLower) ||
+                        Regex.IsMatch(nameLower, ".*diagram.*", RegexOptions.IgnoreCase))
                     {
                         result.Add(file.FullPath);
-                    }
-                    else
-                    {
-                        foreach (var pattern in allowedRegexp)
-                        {
-                            if (Regex.IsMatch(nameLower, pattern, RegexOptions.IgnoreCase))
-                            {
-                                result.Add(file.FullPath);
-
-                                break;
-                            }
-                        }
                     }
                 }
             }

@@ -15,9 +15,12 @@
           <v-list
             class="p-2 space-y-1"
             activatable
-            :activated="i18next.language"
+            :activated="[appStore.locale]"
             @update:activated="handleChangeLanguage"
           >
+            <v-list-item value="" color="primary" density="compact" rounded>
+              <v-list-item-title>{{ t('menu.followSystem') }}</v-list-item-title>
+            </v-list-item>
             <v-list-item
               v-for="(item, index) in i18nLanguages"
               :key="index"
@@ -57,6 +60,7 @@
           </v-list>
         </v-menu>
       </div>
+      <NetworkProxyControl />
       <template v-if="!isMac">
         <div class="control-btn control-btn-min" @click="handleMin">
           <v-icon icon="mdi-window-minimize" size="small" />
@@ -75,23 +79,32 @@
 </template>
 
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
+import NetworkProxyControl from './NetworkProxyControl.vue'
 import { useRoute } from 'vue-router'
 import { useTranslation } from 'i18next-vue'
 import { i18nLanguages } from '~/electron/i18n/common-options'
 import { useAppStore } from '@/store'
+import { initializeAnalyticsActivityTracking, setAnalyticsContext } from '@/lib/analytics'
 
 const { i18next, t } = useTranslation()
 const appStore = useAppStore()
 // const lang = ref(i18next.language)
 // console.log('i18next.language', i18next.language)
 
-document.title = t('app.name')
+const syncAnalyticsContext = () => {
+  const title = String(t('app.name'))
+  document.title = title
+  setAnalyticsContext({
+    title,
+    locale: appStore.locale || i18next.resolvedLanguage || i18next.language || 'zh-CN',
+  })
+}
 
 const route = useRoute()
 const isMac = window.electron.platform === 'darwin'
 const layoutStyle = {
-  '--window-control-mask-width': isMac ? '84px' : '210px',
+  '--window-control-mask-width': isMac ? '126px' : '252px',
 }
 const windowIsMaxed = ref(false)
 
@@ -101,8 +114,7 @@ const zoomDisplayOptions = appStore.zoomOptions.map((factor) => ({
 }))
 
 const handleChangeLanguage = (lng: unknown) => {
-  console.log('handleChangeLanguage', lng)
-  if ((lng as string[])[0]) {
+  if (typeof (lng as string[])[0] === 'string') {
     window.i18n.changeLanguage((lng as string[])[0])
   }
 }
@@ -117,7 +129,11 @@ const handleChangeZoom = (factor: unknown) => {
 
 onMounted(() => {
   window.electron.setZoomFactor(appStore.zoomFactor)
+  initializeAnalyticsActivityTracking()
+  syncAnalyticsContext()
 })
+
+watch(() => appStore.locale, syncAnalyticsContext)
 
 window.addEventListener('resize', async () => {
   windowIsMaxed.value = await window.electron.isWinMaxed()
@@ -202,7 +218,6 @@ const handleClose = () => {
         }
       }
     }
-
   }
 }
 </style>

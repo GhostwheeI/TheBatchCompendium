@@ -1,4 +1,179 @@
 {
+  "cover": {
+    "completed": "Export complete",
+    "editor": "Create cover",
+    "make": "Create cover",
+    "preview": "Cover preview",
+    "capture": "Use current frame",
+    "seek": "Seek video",
+    "pickFrame": "Select a video frame",
+    "seekHint": "Drag to seek, or fine-tune with arrow keys",
+    "firstFrame": "Select first frame",
+    "back": "Back",
+    "layers": "Cover text",
+    "addText": "Add text",
+    "resetDesign": "Reset to defaults",
+    "resetTitle": "Reset cover design?",
+    "resetDescription": "This clears the current text and restores the default cover settings. Your selected frame stays the same.",
+    "designRestored": "Using your last cover design",
+    "reorderLayer": "Reorder text",
+    "layer": "Text {{number}}",
+    "removeText": "Remove text",
+    "text": "Enter text",
+    "position": "Position",
+    "fontSize": "Font size",
+    "strokeWidth": "Outline width",
+    "color": "Text color",
+    "strokeColor": "Outline color",
+    "offsetX": "Horizontal offset",
+    "offsetY": "Vertical offset",
+    "exportSettings": "Export settings",
+    "fileName": "Cover file name",
+    "includeIntro": "Add cover to the start of the video",
+    "introHelp": "Saves a separate MP4 with about 0.1 seconds of cover at the start. The original stays unchanged.",
+    "close": "Done",
+    "exportImage": "Export cover image",
+    "exportBoth": "Export image and video",
+    "unsupported": "This video cannot be previewed. Try an H.264 MP4.",
+    "captureFailed": "Could not capture the frame. Wait for the video to load, then try again.",
+    "previewFailed": "Could not render the cover preview. Adjust the settings and try again.",
+    "clipped": "Some text is outside the frame. Shorten it, reduce the font size, or move it.",
+    "sourceMissing": "The video file could not be found or opened.",
+    "exportFailed": "Could not save. Check the file name and write permissions for the original video's folder.",
+    "exportAgain": "Export again",
+    "savingVideo": "Creating video with cover intro…",
+    "savingImage": "Exporting cover image…",
+    "savedBoth": "Cover and new video saved in the original video's folder",
+    "savedImage": "Cover saved in the original video's folder",
+    "openFolder": "Open folder",
+    "introFailed": "The cover image was saved, but the video with a cover intro could not be created.",
+    "positions": {
+      "top": "Top",
+      "middle": "Center",
+      "bottom": "Bottom"
+    }
+  },
+  "networkProxy": {
+    "title": "Network proxy",
+    "currentMode": "Network proxy: {{mode}}",
+    "modes": {
+      "direct": "No proxy",
+      "system": "Use system proxy",
+      "custom": "Use custom proxy"
+    },
+    "customTitle": "Custom proxy",
+    "customHelp": "Enter the proxy address and port. You can test the connection before saving.",
+    "protocol": "Proxy type",
+    "host": "Server address",
+    "port": "Port",
+    "useAuthentication": "Requires a username and password",
+    "username": "Username",
+    "password": "Password",
+    "savedPassword": "Leave blank to keep the saved password",
+    "forgetPassword": "Clear the saved password",
+    "cancel": "Cancel",
+    "save": "Save",
+    "testConnection": "Test connection",
+    "testPassed": "Connection successful. You can save these settings now.",
+    "invalidAddress": "Enter a valid server address and a port between 1 and 65535.",
+    "usernameRequired": "Enter the proxy username.",
+    "readFailed": "Could not load the proxy settings.",
+    "saveFailed": "Could not save the proxy settings.",
+    "testFailed": "Connection failed. Check the proxy details and your network.",
+    "authFailed": "The proxy requires authentication. Check the username and password.",
+    "credentialStorageUnavailable": "The system credential store is unavailable. The proxy password cannot be saved securely.",
+    "certificateFailed": "The proxy or destination certificate is not trusted.",
+    "proxyUnreachable": "The proxy server could not be reached.",
+    "upstreamFailed": "The connection reached the service, but the service did not respond successfully.",
+    "busy": "A connection test is already running."
+  },
+  "durationEstimate": {
+    "label": "Approx. length: {{duration}}",
+    "hint": "Playback length ([h:]min:sec), not export processing time. Estimated locally at a normal reading pace, for reference only. Actual length depends on the voice, speech rate and pronunciation."
+  },
+  "renderSettings": {
+    "loading": "Generating preview…",
+    "sections": {
+      "subtitle": "Subtitles",
+      "typography": "Typography",
+      "outline": "Outline",
+      "layout": "Layout"
+    },
+    "output": "Output",
+    "editing": "Editing",
+    "segmentMode": {
+      "label": "Clip selection mode",
+      "standard": { "title": "Standard clips (recommended)", "hint": "A sweet spot for viewer attention: faster pacing with random cuts, up to 15 seconds per clip." },
+      "long": { "title": "Long clips", "hint": "Best when you have fewer source videos. Switch less often, with clips up to 30 seconds each." },
+      "whole": { "title": "Whole clips", "hint": "Best for pre-edited videos. Use full clips without random cuts, trimming only the last clip if needed." }
+    },
+    "segmentOrder": {
+      "label": "Clip order",
+      "random": {
+        "title": "Random order (default)",
+        "hint": "Shuffle the clips for each video, then join them from the start of each source."
+      },
+      "filename": {
+        "title": "Filename order",
+        "hint": "Join clips in filename order. To set the playback order, number your files, such as 01-intro, 02-demo, and 03-outro."
+      }
+    },
+    "videoFill": {
+      "label": "Frame fit",
+      "contain": {
+        "title": "Show full image (default)",
+        "hint": "Keep the full image. If the aspect ratios differ, black bars appear above and below or on the sides."
+      },
+      "cover": {
+        "title": "Crop to fill",
+        "hint": "Scale and center the source to fill the frame. Anything outside the frame is cropped."
+      }
+    },
+    "subtitle": "Subtitles",
+    "audio": "Audio",
+    "preview": "Subtitle preview",
+    "previewHint": "Black-background subtitle preview; no video footage",
+    "previewText": "Preview text (does not change your script)",
+    "sample": "Welcome to Short Video Factory. Create amazing videos!",
+    "previewError": "Preview failed. Please retry.",
+    "retry": "Retry",
+    "preset": "Video size preset",
+    "custom": "Custom",
+    "swap": "Swap width and height",
+    "invalidSize": "Width and height must be even numbers from 64 to 4096",
+    "fontSize": "Font size",
+    "fontHint": "Relative to a 1080px-wide frame; scales with output width. Long text shrinks automatically.",
+    "color": "Text color",
+    "strokeColor": "Outline color",
+    "strokeWidth": "Outline width",
+    "position": "Position",
+    "offset": "Vertical offset (negative moves up)",
+    "maxLines": "Maximum lines",
+    "reset": "Reset subtitle style",
+    "top": "Top",
+    "middle": "Middle",
+    "bottom": "Bottom",
+    "lines1": "Single line",
+    "lines2": "Two lines",
+    "bgmMode": "Background music",
+    "none": "None",
+    "random": "Random audio",
+    "fixed": "Fixed audio",
+    "audioFolder": "Audio folder",
+    "audioFile": "Audio file",
+    "randomHint": "Choose one audio file randomly per video; repeats are allowed in a batch. Supports MP3, WAV, M4A, AAC, FLAC and OGG.",
+    "fixedHint": "Use the same audio file for every video. Voiceover settings are unchanged.",
+    "audioRequired": "Please select an audio file or folder",
+    "audioUnavailable": "Audio file is unreadable, or the folder contains no supported audio.",
+    "sizes": {
+      "1080x1920": "Portrait HD · 1080 × 1920 (9:16)",
+      "720x1280": "Portrait · 720 × 1280 (9:16)",
+      "1920x1080": "Landscape HD · 1920 × 1080 (16:9)",
+      "1280x720": "Landscape · 1280 × 720 (16:9)",
+      "1080x1080": "Square · 1080 × 1080 (1:1)",
+      "1080x1440": "Portrait · 1080 × 1440 (3:4)"
+    }
+  },
   "app": {
     "name": "AI Short Video Factory"
   },
@@ -12,6 +187,7 @@
       "quit": "Quit"
     },
     "language": "Language",
+    "followSystem": "Follow system",
     "edit": {
       "root": "Edit",
       "undo": "Undo",
@@ -40,6 +216,9 @@
   },
   "common": {
     "buttons": {
+      "selectFile": "Select file",
+      "selectFolder": "Select folder",
+      "cancel": "Cancel",
       "generate": "Generate",
       "stop": "Stop",
       "config": "Configure",
@@ -49,7 +228,9 @@
       "test": "Test",
       "close": "Close",
       "refreshAssets": "Refresh Assets",
-      "copyErrorDetail": "Copy error details"
+      "copyErrorDetail": "Copy error details",
+      "add": "Add",
+      "remove": "Remove"
     },
     "states": {
       "noData": "No data"
@@ -57,6 +238,9 @@
     "messages": {
       "success": {
         "copySuccess": "Copied to clipboard"
+      },
+      "error": {
+        "copyFailed": "Failed to copy"
       }
     }
   },
@@ -74,24 +258,210 @@
   "footer": {
     "poweredBy": "Powered by YILS (Blog: https://yils.blog)"
   },
+  "topBar": {
+    "poweredByHint": "Visit the author's homepage",
+    "poweredBy": "Powered by {{name}}",
+    "documentation": "Documentation",
+    "exportDiagnostics": "Export diagnostics",
+    "diagnosticsExported": "Diagnostics exported",
+    "diagnosticsExportFailed": "Failed to export diagnostics",
+    "diagnosticsCollecting": "Collecting diagnostics...",
+    "diagnosticsArchiving": "Preparing log archive...",
+    "workflow": {
+      "text": "Script",
+      "voice": "Voice",
+      "assets": "Assets",
+      "render": "Render"
+    }
+  },
+  "version": {
+    "copy": "Copy version",
+    "checkUpdate": "Check for updates",
+    "updateAvailable": "Check for updates (update available)"
+  },
+  "update": {
+    "title": "Update available",
+    "minimumVersionRequired": "A supported version is required",
+    "currentVersion": "Current version",
+    "latestVersion": "Latest version",
+    "minimumSupportedVersion": "Minimum supported version",
+    "releaseDate": "Release date",
+    "releaseNotes": "What's new",
+    "checking": "Checking for updates",
+    "upToDate": "You're up to date",
+    "noRelease": "No release information is available yet",
+    "mandatory": "This version is below the supported range. Please visit the website to get a supported version.",
+    "noCompatibleAsset": "No installer is available for this platform. Visit the website for download options.",
+    "updateError": "Failed to check for updates",
+    "unknownError": "Unknown error. Please try again later.",
+    "updateLater": "Later",
+    "visitWebsite": "Visit website"
+  },
+  "announcements": {
+    "title": "Announcements",
+    "open": "Open announcements",
+    "openWithTitle": "Open announcement: {{title}}. {{count}} total.",
+    "unread": "Unread",
+    "viewDetails": "View details",
+    "noLongerAvailable": "This announcement has expired or no longer applies to this version.",
+    "close": "Close",
+    "severity": {
+      "info": "Notice",
+      "success": "Good news",
+      "warning": "Important",
+      "critical": "Urgent"
+    }
+  },
   "features": {
     "llm": {
       "config": {
         "promptLabel": "Prompt",
         "outputLabel": "Output Text (editable)",
+        "rawOutputLabel": "Raw output (not used for narration)",
         "configTitle": "Configure LLM API",
         "modelName": "Model Name",
         "apiUrl": "API URL",
         "apiKey": "API Key",
-        "compatibleNote": "Compatible with any OpenAI-compatible API"
+        "compatibleNote": "Compatible with any OpenAI-compatible API",
+        "protocol": "Protocol",
+        "connectionTab": "Connection",
+        "provider": "Model provider",
+        "myProviders": "My providers",
+        "reorderProvider": "Reorder {{name}}",
+        "reorderProviderHint": "Drag to reorder, or use the Up and Down arrow keys",
+        "noSavedProviders": "No saved providers yet.",
+        "editProvider": "Edit",
+        "editProviderTitle": "Edit {{name}}",
+        "newProviderTitle": "Set up {{name}}",
+        "selectProviderTitle": "Choose a provider",
+        "backToProviderPicker": "Back to provider selection",
+        "backToProviders": "Back to my providers",
+        "advancedConnection": "Advanced connection settings",
+        "providerModelList": "Models",
+        "addModelId": "Add this model ID",
+        "addProvider": "Add provider",
+        "providerName": "Configuration name",
+        "defaultProviderName": "Custom configuration",
+        "activeProvider": "In use",
+        "useProvider": "Use this model",
+        "createProvider": "Create provider",
+        "saveProviderChanges": "Save changes",
+        "finishProviders": "Done",
+        "currentModel": "In use:",
+        "noActiveModel": "No active model",
+        "testingProvider": "Testing this model",
+        "retestPassed": "Test passed. Click to retest",
+        "retestFailed": "Test failed. Click to retest",
+        "providerTestPassed": "Test passed",
+        "providerTestFailed": "Test failed",
+        "officialFree": "Free on Zhipu",
+        "deleteProvider": "Delete configuration",
+        "deleteProviderConfirm": "Delete this provider configuration and its saved models and API key?",
+        "addModel": "Add model",
+        "fetchModels": "Fetch model list",
+        "chooseModel": "Add from available models",
+        "noProviderModels": "The API returned no models. Enter a model ID manually.",
+        "modelCatalogFailed": "Could not fetch models. Check the API URL and key, or enter a model ID manually.",
+        "searchProviders": "Search providers",
+        "noProvidersFound": "No matching providers",
+        "partnerProviders": "Partners",
+        "partnerProvidersCaption": "Services that sponsor Short Video Factory",
+        "commonProviders": "Common providers",
+        "customProvider": "Custom provider",
+        "shengsuanDescription": "Access multiple AI models through one API",
+        "shengsuanOffer": "¥5 sign-up credit",
+        "shengsuanOfferDetail": "New users can claim ¥5 in model trial credits by signing up through the referral link.",
+        "registerProvider": "Sign up / log in",
+        "getApiKey": "Get an API key",
+        "providerModels": "View models or setup instructions",
+        "providerLinkFailed": "Could not open the provider page",
+        "copywritingTab": "Copywriting",
+        "advancedTab": "Advanced",
+        "protocolCompatible": "OpenAI-compatible format (Recommended)",
+        "protocolResponses": "OpenAI Responses format",
+        "protocolAnthropic": "Claude Messages format",
+        "requestUrl": "Final request URL",
+        "apiUrlRequired": "Enter an API base URL",
+        "modelNameRequired": "Enter a model name",
+        "invalidApiUrl": "Invalid API base URL. Use http:// or https:// and remove query strings, fragments, and embedded credentials.",
+        "fullEndpointApiUrl": "Enter the API base URL without the complete API endpoint path.",
+        "invalidProtocol": "Select a supported API protocol.",
+        "invalidTimeoutSeconds": "Timeout must be a positive whole number of seconds.",
+        "invalidMaxOutputTokens": "Maximum output tokens must be a positive whole number or left empty.",
+        "anthropicAuthMode": "Authentication",
+        "copywritingRules": "Copywriting rules",
+        "systemPromptMode": "System prompt",
+        "builtin": "Built-in (recommended)",
+        "custom": "Custom",
+        "off": "Off",
+        "builtinDescription": "Use built-in voiceover rules to generate text ready for speech synthesis.",
+        "customDescription": "Use your complete custom prompt instead of the built-in rules.",
+        "offDescription": "Do not add a system prompt; send only the creative request.",
+        "customPrompt": "Custom prompt",
+        "customPromptHint": "The custom content completely replaces the built-in prompt.",
+        "fillBuiltin": "Use built-in content",
+        "diversityEnabled": "Enhance copy diversity",
+        "diversityDescription": "Rotate creative angles and refer to recent scripts to vary openings and structure. Explicit user requirements remain authoritative. Limited history stays on this device; a few text excerpts are sent to the selected provider during generation.",
+        "rewriteOnSimilarity": "Rewrite once when highly similar copy is detected",
+        "rewriteDescription": "A rewrite usually adds one generation call; network retries may make the actual request count higher, increasing cost and latency.",
+        "historyCount": "Recent task records: {{count}}",
+        "clearHistory": "Clear recent records",
+        "clearHistoryConfirm": "Clear locally stored recent scripts and strategy rotation history?",
+        "advanced": "Advanced connection settings",
+        "instructionDelivery": "Instruction delivery",
+        "decodeLeadingThink": "Recognize leading thinking tags",
+        "decodeLeadingThinkHint": "Separates a leading <think>…</think> by default, regardless of prompt mode. Turn this off if your script should begin with that tag.",
+        "standardDelivery": "Standard (recommended)",
+        "userMessageDelivery": "Merge into user message",
+        "timeoutSeconds": "Request timeout (seconds)",
+        "maxOutputTokens": "Maximum output tokens",
+        "sampling": "Sampling parameters (optional)",
+        "temperature": "Temperature (0–2)",
+        "topP": "Top P (0–1)",
+        "samplingDescription": "Leave empty to use model defaults. Usually adjust either Temperature or Top P, not both. Supported ranges vary by model.",
+        "samplingCompatibilityUnknown": "Compatibility cannot be inferred from protocol alone. Check the provider and model documentation; unsupported parameters may cause request failures.",
+        "restoreSamplingDefaults": "Restore model sampling defaults",
+        "invalidTemperature": "Temperature must be a finite number from 0 to 2, or empty. A specific model may support a narrower range.",
+        "invalidTopP": "Top P must be a finite number from 0 to 1, or empty.",
+        "replacePromptConfirm": "This will replace the current custom prompt. Continue?",
+        "customHeaders": "Custom headers",
+        "headerName": "Name",
+        "headerValue": "Value",
+        "invalidHeaderName": "Invalid header name. Use a standard HTTP header name.",
+        "invalidHeaderValue": "Header values cannot contain control characters or line breaks.",
+        "protectedHeaderName": "This header is managed by the protocol or authentication and cannot be customized.",
+        "duplicateHeaderName": "Header names must be unique."
       },
       "errors": {
         "promptRequired": "Prompt cannot be empty",
         "connectionFailed": "LLM connection failed, please check your configuration",
-        "generateFailed": "Generation failed, please check LLM configuration"
+        "generateFailed": "Generation failed, please check LLM configuration",
+        "customPromptRequired": "Enter a custom prompt or choose Off",
+        "cancelled": "Generation was cancelled",
+        "failed": "No valid text was received",
+        "truncated": "Generation is incomplete",
+        "unclosedThinkingOutput": "The opening thinking tag was not closed; the narration could not be identified",
+        "textNotReady": "The current script is not ready for speech synthesis",
+        "historyClearFailed": "Could not clear recent records. Check local storage availability."
       },
       "success": {
-        "connectionSucceeded": "LLM connected successfully"
+        "connectionSucceeded": "LLM connected successfully",
+        "historyCleared": "Recent copy history cleared"
+      },
+      "info": {
+        "checkingSimilarity": "Checking similarity with recent copy…",
+        "rewritingSimilarCopy": "This script is similar to recent copy. Trying a different angle…",
+        "similarityRemains": "The script is still similar to recent copy. Consider changing the prompt or editing it.",
+        "similarityRewriteFailed": "The diversity rewrite did not finish; the first draft was kept."
+      },
+      "status": {
+        "idle": "Ready",
+        "generating": "Generating",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "failed": "Failed",
+        "truncated": "Incomplete",
+        "edited": "Edited"
       }
     },
     "tts": {
@@ -132,6 +502,8 @@
         "noMp4InFolder": "No MP4 video files found in the selected folder",
         "audioDurationInvalid": "Audio duration is invalid. Please check the speech synthesis result or audio file",
         "noVideoAssets": "No available video assets. Please select an assets folder containing MP4 videos",
+        "noUsableVideoAssets": "No readable video assets. Check whether the files are corrupted or use a supported codec",
+        "segmentLimit": "More than {{limit}} clips are needed. Shorten the narration or use longer video assets",
         "durationInsufficient": "Total available video assets duration is insufficient"
       },
       "success": {
@@ -139,6 +511,28 @@
       }
     },
     "render": {
+      "batch": {
+        "label": "Batch",
+        "enabled": "Batch · {{count}} runs",
+        "settings": "Batch settings",
+        "count": "Number of runs",
+        "invalidCount": "Enter an integer from 1 to 999",
+        "onError": "On failure",
+        "stopOnError": "Stop batch",
+        "continueOnError": "Skip and continue",
+        "hint": "Failures count toward the limit. Stop after 3 consecutive errors. No automatic retries.",
+        "stop": "Stop batch",
+        "stopping": "Stopping batch",
+        "progress": "Run {{current}} / {{total}} · {{remaining}} not started",
+        "summary": "Succeeded {{success}} · Failed {{failed}} · Subtitle errors {{warnings}}",
+        "reasons": {
+          "completed": "Batch completed",
+          "user_cancelled": "Batch stopped",
+          "generation_failed": "Batch stopped on error",
+          "consecutive_failures": "Stopped after 3 consecutive errors",
+          "unrecoverable_error": "Stopped on unrecoverable error"
+        }
+      },
       "config": {
         "startLabel": "Start Rendering",
         "stopLabel": "Stop Rendering",
@@ -146,6 +540,12 @@
         "autoBatchOff": "Batch render is off",
         "autoBatchOn": "Batch render is on",
         "bgmFolderLabel": "Background music folder (.mp3, pick randomly)",
+        "subtitlePanel": "Subtitles",
+        "subtitlesEnabled": "Show subtitles",
+        "openOutputDirectory": "Open folder",
+        "subtitlesHint": "Show subtitles in the exported video; turning this off does not affect narration",
+        "exportSubtitles": "Export SRT",
+        "exportSubtitlesHint": "Save a same-named .srt subtitle file beside the video",
         "output": {
           "width": "Output width",
           "height": "Output height",
@@ -182,6 +582,8 @@
         "failed": "Fail"
       },
       "errors": {
+        "subtitleExportFailed": "Video created, but subtitle export failed",
+        "openOutputDirectoryFailed": "Failed to open output folder",
         "failed": "Video rendering failed. Please check all configurations",
         "bgmListFailed": "Failed to load BGM list. Please check the folder exists",
         "outputFileNameRequired": "Please set an output file name first",

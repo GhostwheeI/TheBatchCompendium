@@ -35,6 +35,9 @@ namespace winPEAS.Info.SystemInfo
             { 22621, "22H2" },
             { 22631, "23H2" },
             { 26100, "24H2" },
+            { 26200, "25H2" },
+            { 26300, "26H2" },
+            { 28000, "26H1" },
         };
 
         internal static WindowsVersionVulnReport GetVulnerabilityReport(Dictionary<string, string> basicInfo)
@@ -63,6 +66,15 @@ namespace winPEAS.Info.SystemInfo
             report.TotalMatchedBeforeFiltering = matchedEntries.Count;
 
             var filteredVulns = FilterPatchedVulnerabilities(matchedEntries, installedHotfixes, definitions.kb_supersedes);
+            report.FilteredByPatches = report.TotalMatchedBeforeFiltering - filteredVulns.Count;
+            if (definitions.fixed_build_indicators != null &&
+                definitions.fixed_build_indicators.ContainsKey("CVE-2024-30088") &&
+                (!int.TryParse(GetValue(basicInfo, "CurrentBuild"), out var currentBuild) || currentBuild == 20348) &&
+                report.CandidateProducts.Any(p => p.StartsWith("Windows Server 2022", StringComparison.OrdinalIgnoreCase)))
+            {
+                // This CVE has a separate build assessment; QFE absence is not a finding.
+                filteredVulns.RemoveAll(v => string.Equals(v.cve, "CVE-2024-30088", StringComparison.OrdinalIgnoreCase));
+            }
             var vulnById = new Dictionary<string, WindowsVersionVulnEntry>(StringComparer.OrdinalIgnoreCase);
             AddEntries(filteredVulns, vulnById);
 
@@ -70,9 +82,53 @@ namespace winPEAS.Info.SystemInfo
                 .OrderByDescending(v => GetSeverityPriority(v.severity))
                 .ThenBy(v => string.IsNullOrEmpty(v.cve) ? v.kb : v.cve, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            report.FilteredByPatches = report.TotalMatchedBeforeFiltering - report.Vulnerabilities.Count;
 
             return report;
+        }
+
+        internal static bool IsHotfixInstalledOrSuperseded(Dictionary<string, string> basicInfo, string hotfix)
+        {
+            if (string.IsNullOrWhiteSpace(hotfix))
+            {
+                return false;
+            }
+
+            var definitions = LoadDefinitions();
+            var installedHotfixes = GetInstalledHotfixes(basicInfo);
+            var suppressed = ExpandSupersededHotfixes(installedHotfixes, definitions?.kb_supersedes);
+            var match = Regex.Match(hotfix.Trim(), @"^(?:KB)?(\d+)$", RegexOptions.IgnoreCase);
+            return match.Success && suppressed.Contains(match.Groups[1].Value);
+        }
+
+        internal static FixedBuildIndicator GetCve202430088Indicator()
+        {
+            var definitions = LoadDefinitions();
+            if (definitions?.fixed_build_indicators == null)
+            {
+                return null;
+            }
+            definitions.fixed_build_indicators.TryGetValue("CVE-2024-30088", out var indicator);
+            return indicator;
+        }
+
+        internal static FixedBuildStatus AssessFixedBuild(Dictionary<string, string> basicInfo, FixedBuildIndicator indicator)
+        {
+            if (basicInfo == null || indicator == null ||
+                !int.TryParse(GetValue(basicInfo, "CurrentBuild"), out var build) ||
+                !int.TryParse(GetValue(basicInfo, "UpdateBuildRevision"), out var ubr) ||
+                build != indicator.build || ubr < 0 ||
+                (GetValue(basicInfo, "ProductName") + " " + GetValue(basicInfo, "OS Name"))
+                    .IndexOf("Server 2022", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return FixedBuildStatus.Unknown;
+            }
+
+            if (ubr < indicator.fixed_ubr)
+            {
+                return FixedBuildStatus.BelowFixedBuild;
+            }
+            // A later cumulative or hotpatch revision is not verified by this one release record.
+            return ubr == indicator.fixed_ubr ? FixedBuildStatus.FixedBuild : FixedBuildStatus.Unknown;
         }
 
         private static void AddProductMatches(
@@ -95,9 +151,8 @@ namespace winPEAS.Info.SystemInfo
 
             foreach (var candidateVariant in candidateVariants)
             {
-                if (products.TryGetValue(candidateVariant, out var exactEntries))
+                if (products.TryGetValue(candidateVariant, out var exactEntries) && matchedProducts.Add(candidateVariant))
                 {
-                    matchedProducts.Add(candidateVariant);
                     matchedEntries.AddRange(exactEntries);
                 }
             }
@@ -109,9 +164,8 @@ namespace winPEAS.Info.SystemInfo
 
             foreach (var kv in products)
             {
-                if (kv.Key.StartsWith(candidate, StringComparison.OrdinalIgnoreCase))
+                if (kv.Key.StartsWith(candidate, StringComparison.OrdinalIgnoreCase) && matchedProducts.Add(kv.Key))
                 {
-                    matchedProducts.Add(kv.Key);
                     matchedEntries.AddRange(kv.Value);
                 }
             }
@@ -231,7 +285,9 @@ namespace winPEAS.Info.SystemInfo
 
             string arch = GetArchitectureLabel(systemType);
             string servicePack = GetServicePack(osVersion);
-            int build = GetBuildNumber(osVersion);
+            int build = int.TryParse(GetValue(basicInfo, "CurrentBuild"), out var currentBuild)
+                ? currentBuild
+                : GetBuildNumber(osVersion);
             string clientVersion = GetVersionFromBuild(build);
 
             if (Contains(text, "Windows 11") && !string.IsNullOrEmpty(clientVersion))
@@ -271,6 +327,11 @@ namespace winPEAS.Info.SystemInfo
 
         private static void AddServerCandidates(List<string> candidates, string productText, int build, string arch, string servicePack)
         {
+            if (!Contains(productText, "Windows Server"))
+            {
+                return;
+            }
+
             string serverName = "";
             if (Contains(productText, "Server 2025")) serverName = "2025";
             else if (Contains(productText, "Server 2022")) serverName = "2022";
@@ -315,6 +376,10 @@ namespace winPEAS.Info.SystemInfo
         private static string GetArchitectureLabel(string systemType)
         {
             string value = (systemType ?? "").ToLowerInvariant();
+            if (value.Contains("arm64"))
+            {
+                return "ARM64-based";
+            }
             if (value.Contains("x64"))
             {
                 return "x64-based";
@@ -328,8 +393,14 @@ namespace winPEAS.Info.SystemInfo
 
         private static int GetBuildNumber(string osVersion)
         {
-            var match = Regex.Match(osVersion ?? "", @"Build\s+(\d+)", RegexOptions.IgnoreCase);
-            return match.Success ? int.Parse(match.Groups[1].Value) : 0;
+            string version = osVersion ?? "";
+            var match = Regex.Match(version, @"Build\s+(\d+)", RegexOptions.IgnoreCase);
+            if (!match.Success)
+            {
+                match = Regex.Match(version, @"\b\d+\.\d+\.(\d+)(?:\.\d+)?\b");
+            }
+
+            return match.Success && int.TryParse(match.Groups[1].Value, out var build) ? build : 0;
         }
 
         private static string GetServicePack(string osVersion)
@@ -425,6 +496,19 @@ namespace winPEAS.Info.SystemInfo
         public string generated { get; set; }
         public Dictionary<string, List<WindowsVersionVulnEntry>> products { get; set; }
         public Dictionary<string, List<string>> kb_supersedes { get; set; }
+        public Dictionary<string, FixedBuildIndicator> fixed_build_indicators { get; set; }
+    }
+
+    internal enum FixedBuildStatus { Unknown, BelowFixedBuild, FixedBuild }
+
+    internal class FixedBuildIndicator
+    {
+        public string product { get; set; }
+        public int build { get; set; }
+        public int fixed_ubr { get; set; }
+        public string fixed_kb { get; set; }
+        public string cna_url { get; set; }
+        public string release_url { get; set; }
     }
 
     internal class WindowsVersionVulnEntry
