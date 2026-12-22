@@ -1,13 +1,12 @@
-# Setting Up Automatic Bi-Weekly Repository Discovery
+# Setting Up Automatic Weekly Repository Discovery
 
 ## ✅ Your System is Now Configured!
 
-The automation system is set up to run **every 2 weeks** automatically using GitHub Actions. Here's what's been configured:
+The automation system is set up to run **every Monday at 9:00 AM UTC** automatically using GitHub Actions. Here's what's been configured:
 
 ### 📅 **Schedule**
-- **1st Monday** of each month at 9:00 AM UTC
-- **3rd Monday** of each month at 9:00 AM UTC
-- This provides approximately **bi-weekly** runs
+- **Every Monday** at 9:00 AM UTC
+- This provides a regular, predictable weekly cadence
 
 ### 🔧 **Next Steps to Enable Auto-Execution**
 

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Batch Compendium features a fully automated system for discovering, integrating, and maintaining the collection of Windows batch script repositories. This system requires **no manual intervention** and runs automatically on a bi-weekly schedule.
+The Batch Compendium features a fully automated system for discovering, integrating, and maintaining the collection of Windows batch script repositories. This system requires **no manual intervention** and runs automatically on a weekly schedule (every Monday at 9:00 AM UTC).
 
 ## 🎯 Key Features
 

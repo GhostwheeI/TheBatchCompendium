@@ -1,12 +1,10 @@
 name: Discover New Batch Repositories
 
 on:
-  # 1. SCHEDULED RUNS - Automatic bi-weekly execution
+  # 1. SCHEDULED RUNS - Automatic weekly execution (simplified from noisy bi-weekly pattern)
   schedule:
-    # Run every 2 weeks on Monday at 9:00 AM UTC
-    # Week 1 and 3 of every month (approximately bi-weekly)
-    - cron: '0 9 1-7 * 1'     # First Monday of each month
-    - cron: '0 9 15-21 * 1'   # Third Monday of each month
+    # Every Monday at 09:00 UTC — replaces the two conflicting day-of-month ranges that caused daily noise.
+    - cron: '0 9 * * 1'
   
   # 2. MANUAL TRIGGER - Click "Run workflow" button
   workflow_dispatch:
@@ -42,7 +40,7 @@ on:
     types: [discover-repositories]
 
 env:
-  PYTHON_VERSION: '3.9'
+  PYTHON_VERSION: '3.12'
 
 jobs:
   # Test job for validating changes (runs on push/PR, skips draft PRs)
@@ -264,6 +262,13 @@ jobs:
         TOTAL_DISCOVERED=$(wc -l < "z.repo_support/scripts/$DISCOVERY_FILE" | head -1)
         TOTAL_DISCOVERED=$((TOTAL_DISCOVERED - 1))  # Subtract header line
         
+                # Guard against division by zero when no repos discovered
+                if [[ $TOTAL_DISCOVERED -eq 0 ]]; then
+                  SUCCESS_RATE="0"
+                else
+                  SUCCESS_RATE=$(( NEW_REPOS * 100 / TOTAL_DISCOVERED ))
+                fi
+        
         # Create PR body
         cat > pr_body.md << EOF
         ## 🤖 Automated Repository Discovery & Integration
@@ -279,7 +284,7 @@ jobs:
         - **Search Criteria:** Repositories with ${{ github.event.inputs.min_stars || '50' }}+ stars
         - **Total Discovered:** $TOTAL_DISCOVERED repositories
         - **After Duplicate Removal:** $NEW_REPOS new repositories
-        - **Success Rate:** $(( NEW_REPOS * 100 / TOTAL_DISCOVERED ))% (quality filtered)
+                - **Success Rate:** $SUCCESS_RATE% (quality filtered)
         - **Discovery Date:** $(date +%Y-%m-%d)
         
         ### 🔧 Integration & Organization
