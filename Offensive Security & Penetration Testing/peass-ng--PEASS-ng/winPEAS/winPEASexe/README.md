@@ -66,9 +66,45 @@ winpeas.exe domain #enumerate also domain information
 winpeas.exe wait #wait for user input between tests
 winpeas.exe debug #display additional debug information
 winpeas.exe log #log output to out.txt instead of standard output
+winpeas.exe -vulnpackages #send installed package names/versions to the optional HackTricks online lookup to flag vulnerable packages
 winpeas.exe -linpeas=http://127.0.0.1/linpeas.sh #Execute also additional linpeas check (runs linpeas.sh in default WSL distribution) with custom linpeas.sh URL (if not provided, the default URL is: https://raw.githubusercontent.com/peass-ng/PEASS-ng/master/linPEAS/linpeas.sh)
 winpeas.exe -lolbas  #Execute also additional LOLBAS search check
 ```
+
+The `domain` checks include a bounded, read-only AD CS template review. ESC3 output
+correlates published enrollment-agent and on-behalf-of templates with matching
+Enroll ACEs for the current token. These are candidate paths, not proof of
+effective access: CA-specific publication, enrollment-agent restrictions,
+issuance policy, and certificate authentication still need manual verification.
+
+On a domain-joined CA host, the same check reads the local CA type and policy
+module `EditFlags` to report whether an Enterprise CA has the
+`EDITF_ENABLECHASECLIENTDC` prerequisite for Certighost (CVE-2026-54121).
+This is a read-only configuration indicator, **not** a vulnerability or patch
+verdict: verify the July 2026 AD CS security update on every Enterprise CA, and
+review Machine-template enrollment, DNS-name requirements, and CA network
+reachability. Remote CAs are not probed by this local registry check. See
+[Microsoft's Certighost guidance](https://techcommunity.microsoft.com/blog/microsoftthreatprotectionblog/detecting-cve-2026-54121-certighost-with-microsoft-defender/4542861).
+
+The device-driver audit also reviews registered kernel-driver services whose image
+is named `WinNotify.sys` or `msft.sys`. It reports service state, image path,
+SHA-256, file version, and signature details. Only a SHA-256 match to the
+[LocalStranger PoC driver](https://github.com/nbs32k/LocalStranger) confirms that
+specific image; filename-only matches require manual review. The bounded,
+read-only audit does not test the device interface or establish that the driver
+can be loaded or exploited by the current user. It does not assess current
+vulnerable-driver blocklist enforcement.
+
+The Services Information check also reviews the Steam Client Service, when present.
+It reports its account and available file version, then checks the registered Steam client
+installation and `legacycompat` paths for write-related ACL entries matching
+the current token's SIDs (not an effective-access test) and notes
+`servicecall_*` artifacts and the secure-desktop `InputEnabled` setting. This is
+read-only, bounded reconnaissance for the [Steam install-script and ModuleManager
+research](https://atredis.com/blog/2026/10/28/turning-the-valve); write-related ACL entries
+or authorization settings do not prove that a particular Steam build is vulnerable.
+No affected/fixed version range was published, so update Steam and verify the
+service-controlled paths rather than treating the reported version as a verdict.
 
 ## Basic information
 
@@ -129,10 +165,19 @@ Once you have installed and activated it you need to:
 - **System Information**
   - [x] Basic System info information
   - [x] Use embedded definitions to flag known exploitable vulnerabilities for the running Windows version (version-based)
+  - [x] Read-only Cloud Files minifilter CVE-2024-30085 assessment (Microsoft fixed OS build and Server 2022 hotpatch baseline, `cldflt.sys` version/signature, and `CldFlt` registration/state). A driver file alone is not a vulnerability finding; ambiguous hotpatch or missing UBR remains unknown. LSA protection is reported separately.
+  - [x] Passive Print Spooler CVE-2022-38028/GooseEgg exposure assessment (OS fixed build, update supersedence, Spooler state/configuration, and registry ACL)
+  - [x] Passive Storage VSP/vSMB CVE-2025-59517 and CVE-2025-64673 assessment (OS/driver fixed build, update inventory, Virtual Machine Platform, `storvsp` registration, signature, and `STORVSP` device link)
+  - [x] Passive UAS storage driver CVE-2026-68839 exposure assessment (product-specific fixed build, `uaspstor.sys` version/signature/hash, and `UASPStor` service registration; no SCSI requests)
+  - [x] Passive Windows Installer CVE-2025-27727 build and artifact assessment (`msi.dll`, `TempPackages`, `Installer\Folders`, and `C:\Config.Msi` ACL/rollback state)
+  - [x] Passive CrossDevice dangling COM CVE-2026-66804 assessment (fixed build, 32/64-bit registration, writable DLL path, SYSTEM COM host, and user-executable `CreateObjectTask`)
+  - [x] Read-only InstallService plugin-map indicator for CVE-2026-50343 (reports existing non-built-in mappings to the CrossDevice COM class; does not claim exploitability)
   - [x] Enumerate Microsoft updates
   - [x] PS, Audit, WEF and LAPS Settings
   - [x] LSA protection
+  - [x] CLFS logfile authentication mitigation status
   - [x] Credential Guard
+  - [x] Hardware and DMA security (Kernel DMA Protection, Device Guard DMA/IOMMU capability, UEFI/Secure Boot, VBS, BitLocker protectors and external DMA-capable interfaces)
   - [x] WDigest
   - [x] Number of cached cred
   - [x] Environment Variables
@@ -141,6 +186,7 @@ Once you have installed and activated it you need to:
   - [x] AV
   - [x] Windows Defender
   - [x] UAC configuration
+  - [x] Read-only review of the current user's `ms-settings\Shell\Open\command` override (fodhelper UAC-bypass candidate), showing its command, `DelegateExecute`, and current token/UAC context. This is not proof of elevation; a filtered local administrator token is normally required.
   - [x] NTLM Settings
   - [x] Local Group Policy
   - [x] Applocker Configuration & bypass suggestions
@@ -153,7 +199,7 @@ Once you have installed and activated it you need to:
 
 - **Users Information**
   - [x] Users information
-  - [x] Current token privileges
+  - [x] Current token integrity/elevation, group state, and token-manipulation privileges
   - [x] Clipboard text
   - [x] Current logged users
   - [x] RDP sessions
@@ -166,18 +212,26 @@ Once you have installed and activated it you need to:
 
 - **Processes Information**
   - [x] Interesting processes (non Microsoft)
+  - [x] Privileged/service process token identities, logon sessions, integrity levels, service associations, and read-only token-access probes
 
 - **Services Information**
   - [x] Interesting services (non Microsoft) information
   - [x] Modifiable services
   - [x] Writable service registry binpath
+  - [x] Writable DLLs loaded by enabled LocalSystem services
+  - [x] Writable LocalSystem service recovery command targets
   - [x] PATH Dll Hijacking
+
+Process-token and service-access results are local, read-only review leads. Token access does not guarantee successful impersonation, and remote service binary-path replacement requires independent remote SCM permissions.
 
 - **Applications Information**
   - [x] Current Active Window
   - [x] Installed software
+  - [x] Optional online installed-package vulnerability lookup via HackTricks (`-vulnpackages` or `all`)
   - [x] AutoRuns
   - [x] Scheduled tasks
+  - [x] Microsoft Recall PolicyConfiguration task exposure (CVE-2025-60710 / CVE-2026-20941)
+  - [x] Writable execution targets in enabled SYSTEM scheduled tasks
   - [x] Device drivers
 
 - **Network Information**
@@ -188,7 +242,9 @@ Once you have installed and activated it you need to:
   - [x] Listening ports
   - [x] Firewall rules
   - [x] DNS Cache (limit 70)
-  - [x] Internet Settings
+  - [x] WinINet, WinHTTP, policy and environment HTTP proxy settings (including ZDI-26-708 exposure indicators)
+  - [x] Internet connectivity probes
+  - [x] Optional external hostname resolution check
 
 - **Cloud Metadata Enumeration**
   - [x] AWS Metadata
@@ -199,6 +255,7 @@ Once you have installed and activated it you need to:
   - [x] Windows Vault
   - [x] Credential Manager
   - [x] Saved RDP settings
+  - [x] Passive sethc.exe/Utilman.exe integrity checks and RDP/NLA exposure context
   - [x] Recently run commands
   - [x] Default PS transcripts files
   - [x] DPAPI Masterkeys
@@ -209,6 +266,7 @@ Once you have installed and activated it you need to:
   - [x] AppCmd.exe
   - [x] SSClient.exe
   - [x] SCCM
+  - [x] Cached SCCM Network Access Account credential policies
   - [x] Security Package Credentials
   - [x] AlwaysInstallElevated
   - [x] WSUS (HTTP downgrade + CVE-2025-59287 exposure)
@@ -232,6 +290,7 @@ Once you have installed and activated it you need to:
   - [x] Cloud credentials
   - [x] Check for unattended files
   - [x] Check for SAM & SYSTEM backups
+  - [x] Check for exposed SAM, SECURITY and SYSTEM hives in live ACLs, backups and shadow copies
   - [x] Check for cached GPP Passwords
   - [x] Check for and extract creds from McAffe SiteList.xml files
   - [x] Possible registries with credentials

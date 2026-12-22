@@ -25,7 +25,7 @@ if /i "%PROCESSOR_ARCHITECTURE%" equ "x86" goto arch.pass
 echo "%PROCESSOR_ARCHITECTURE%" platform is unsupported & echo. & pause & exit /b %ISSUE_ARCH%
 :arch.pass
 
-set "SCRIPT_VERSION=11/26/2025"
+set "SCRIPT_VERSION=10/28/2026"
 REM set logging verbosity ( log_lvl.none, log_lvl.errors, log_lvl.debug )
 REM also see Both.bat for details
 call :log_lvl.debug "%~1"
@@ -238,7 +238,7 @@ echo [cleanup().edge] %bat_dbg%
 REM Delete Edge empty folders
 echo [cleanup().edge.dirs] %bat_dbg%
 rd /s /q "%x86ProgramsFolder%\Microsoft\Edge" %bat_log%
-rd /s /q "%x86ProgramsFolder%\Microsoft\EdgeCore" %bat_log%
+call :edgecore_cleanup %bat_log%
 rd /s /q "%x86ProgramsFolder%\Microsoft\EdgeUpdate" %bat_log%
 rd /s /q "%x86ProgramsFolder%\Microsoft\Temp" %bat_log%
 rd /s /q "%AllUsersProfile%\Microsoft\EdgeUpdate" %bat_log%
@@ -296,6 +296,12 @@ echo - Removing additional data
 echo [extra_cleanup()] %bat_dbg%
 REM Registry
 echo [extra_cleanup().registry.regular] %bat_dbg%
+
+REM -- Backup keys that are need for :edgecore_cleanup
+set "wv2_guid={F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+reg export "HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\%wv2_guid%" "%TEMP%\wv2_wow.reg" /y %bat_log%
+reg export "HKLM\SOFTWARE\Microsoft\EdgeUpdate\Clients\%wv2_guid%" "%TEMP%\wv2_native.reg" /y %bat_log%
+
 reg delete "HKLM\SOFTWARE\Classes\AppID\MicrosoftEdgeUpdate.exe" /f %bat_log%
 reg delete "HKLM\SOFTWARE\Classes\AppID\{1FCBE96C-1697-43AF-9140-2897C7C69767}" /f %bat_log%
 reg delete "HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}" /f %bat_log%
@@ -319,6 +325,10 @@ set "reg_HKLM_keys_del=%reg_HKLM_keys_del%\\SOFTWARE\Microsoft\WindowsRuntime\Se
 set "reg_HKLM_keys_del=%reg_HKLM_keys_del%\\SOFTWARE\Microsoft\WindowsRuntime\Server\Windows.Internal.WebRuntime.ContentProcessServer" %bat_log%
 set "reg_HKLM_keys_del=%reg_HKLM_keys_del%\\SOFTWARE\Microsoft\WindowsRuntime\Server\Windows.Internal.WebRuntime.F12Server" %bat_log%
 
+REM -- Restore above keys :edgecore_cleanup
+if exist "%TEMP%\wv2_wow.reg" reg import "%TEMP%\wv2_wow.reg" %bat_log% & del /f /q "%TEMP%\wv2_wow.reg"
+if exist "%TEMP%\wv2_native.reg" reg import "%TEMP%\wv2_native.reg" %bat_log% & del /f /q "%TEMP%\wv2_native.reg"
+
 echo [extra_cleanup().registry.inaccessible] %bat_dbg%
 call :reg_HKLM_keys_access_and_delete %bat_log%
 
@@ -330,38 +340,6 @@ for %%f in ("%SystemRoot%\System32\MicrosoftEdge*.exe") do (
 	icacls "%%~f" /grant "%UserName%:F" /c %bat_log%
 	del /f /q "%%~f" %bat_log%
 )
-
-
-REM Malformed Keys
-echo - Fixing registry
-echo [extra_cleanup().registry.fix] %bat_dbg%
-setlocal EnableDelayedExpansion
-set "reg_path=HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore"
-for /f "tokens=*" %%k in ('reg query "%reg_path%" /s 2^>NUL ^| findstr /b /i "%reg_path%"') do (
-	set "full_key=%%k"
-	set "delete_key=false"
-	set "reason="
-	for %%a in ("!full_key!") do set "key_name=%%~nxa"
-	REM Skip empty or unchanged names
-	if "!key_name!"=="" (
-		set "reason=empty key name"
-	) else if "!key_name!"=="!full_key!" (
-		set "reason=key name same as full path"
-	) else (
-		REM Check for space
-		set "spaced_key=!key_name: =!"
-		if not "!key_name!"=="!spaced_key!" (
-			set "delete_key=true"
-		) else (
-			REM Check for letters
-			echo /7 - !key_name! | findstr /r /c:"[a-zA-Z]" >NUL
-			if !errorlevel! neq 0 set "delete_key=true"
-		)
-	)
-	if "!delete_key!"=="true" reg delete "!full_key!" /f >nul 2>&1
-)
-endlocal
-
 
 echo [extra_cleanup().end] %bat_dbg%
 
@@ -539,6 +517,52 @@ echo service removed %cll_dbg%
 
 :_service_remove.end
 echo [service_remove().end] %cll_dbg%
+exit /b 0
+
+
+REM EdgeCore holds the actual Edge/WebView2 engine binaries: each installed
+REM version (Edge browser and/or WebView2 Runtime) gets its own subfolder there.
+REM This script does not touch WebView2, but a blanket "rd /s /q" on EdgeCore
+REM deletes WebView2's active engine files too, breaking it (and anything
+REM depending on it, e.g. Windows Search, many Electron/embedded-browser apps).
+REM Only delete subfolders that do not match the currently registered WebView2
+REM Runtime version.
+:edgecore_cleanup
+echo [edgecore_cleanup()] %cll_dbg%
+if not exist "%x86ProgramsFolder%\Microsoft\EdgeCore" goto _edgecore_cleanup.end
+
+set "webview2_ver="
+for /f "tokens=2,*" %%a in ('reg query "HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" /v pv 2^>NUL ^| findstr /i "REG_SZ"') do set "webview2_ver=%%b"
+if not defined webview2_ver (
+	for /f "tokens=2,*" %%a in ('reg query "HKLM\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" /v pv 2^>NUL ^| findstr /i "REG_SZ"') do set "webview2_ver=%%b"
+)
+if not defined webview2_ver (
+	for /f "tokens=2,*" %%a in ('reg query "HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft EdgeWebView" /v DisplayVersion 2^>NUL ^| findstr /i "REG_SZ"') do set "webview2_ver=%%b"
+)
+if not defined webview2_ver (
+	for /f "tokens=2,*" %%a in ('reg query "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft EdgeWebView" /v DisplayVersion 2^>NUL ^| findstr /i "REG_SZ"') do set "webview2_ver=%%b"
+)
+echo webview2_ver: "%webview2_ver%" %cll_dbg%
+
+REM If unknown in-use version, don't delete anything.
+if not defined webview2_ver (
+	echo webview2_ver not found - skipping EdgeCore cleanup to avoid breaking WebView2 %cll_dbg%
+	goto _edgecore_cleanup.end
+)
+
+for /d %%d in ("%x86ProgramsFolder%\Microsoft\EdgeCore\*") do (
+	if /i not "%%~nxd" equ "%webview2_ver%" (
+		echo removing: "%%~d" %cll_dbg%
+		rd /s /q "%%~d" %cll_dbg%
+	) else (
+		echo keeping ^(in use by WebView2^): "%%~d" %cll_dbg%
+	)
+)
+REM remove the now-empty parent folder; fails silently (as intended) if WebView2's subfolder is still there
+rd "%x86ProgramsFolder%\Microsoft\EdgeCore" 2>NUL
+
+:_edgecore_cleanup.end
+echo [edgecore_cleanup().end] %cll_dbg%
 exit /b 0
 
 

@@ -24,6 +24,7 @@ namespace winPEAS.Checks
         public static bool IsLinpeas = false;
         public static bool IsLolbas = false;
         public static bool IsNetworkScan = false;
+        public static bool CheckOnlineVulnPackages = false;
         public static bool SearchProgramFiles = false;
 
         public static IEnumerable<int> PortScannerPorts = null;
@@ -141,6 +142,7 @@ namespace winPEAS.Checks
                 if (string.Equals(arg, "all", StringComparison.CurrentCultureIgnoreCase))
                 {
                     print_fileanalysis_warn = false;
+                    CheckOnlineVulnPackages = true;
                 }
 
                 if (arg.StartsWith("log", StringComparison.CurrentCultureIgnoreCase))
@@ -184,6 +186,12 @@ namespace winPEAS.Checks
                     DontCheckHostname = true;
                 }
 
+                if (string.Equals(arg, "-vulnpackages", StringComparison.CurrentCultureIgnoreCase) ||
+                    string.Equals(arg, "vulnpackages", StringComparison.CurrentCultureIgnoreCase))
+                {
+                    CheckOnlineVulnPackages = true;
+                }
+
                 if (string.Equals(arg, "quiet", StringComparison.CurrentCultureIgnoreCase))
                 {
                     Banner = false;
@@ -212,11 +220,15 @@ namespace winPEAS.Checks
                 if (arg.StartsWith("max-regex-file-size=", StringComparison.CurrentCultureIgnoreCase))
                 {
                     var parts = arg.Split('=');
-                    if (parts.Length >= 2 && !string.IsNullOrEmpty(parts[1]))
+                    if (parts.Length == 2 && int.TryParse(parts[1], out int maxRegexFileSize) && maxRegexFileSize > 0)
                     {
-                        MaxRegexFileSize = Int32.Parse(parts[1]);
+                        MaxRegexFileSize = maxRegexFileSize;
                     }
-
+                    else
+                    {
+                        Beaprint.PrintException("Please specify a positive integer for max-regex-file-size.");
+                        return;
+                    }
                 }
 
                 if (string.Equals(arg, "-lolbas", StringComparison.CurrentCultureIgnoreCase))
@@ -287,18 +299,28 @@ namespace winPEAS.Checks
                         return;
                     }
 
-                    var portString = parts[1];
-                    IEnumerable<int> ports = new List<int>();
-                    try
+                    var portString = parts[1].Trim('"', '\'');
+                    var parsedPorts = new List<int>();
+                    bool validPorts = true;
+                    foreach (var value in portString.Split(','))
                     {
-                        PortScannerPorts = portString.Trim('"').Trim('\'').Split(',').ToList().ConvertAll<int>(int.Parse);
+                        if (!int.TryParse(value, out int port) || port < 1 || port > 65535)
+                        {
+                            validPorts = false;
+                            break;
+                        }
+
+                        parsedPorts.Add(port);
                     }
-                    catch (Exception)
+
+                    if (!validPorts)
                     {
                         Beaprint.ColorPrint($" [!] the \"-ports\" argument is not present or valid, add it if you want to define network scan ports. For help, run winpeass.exe --help", Beaprint.YELLOW);
 
                         return;
                     }
+
+                    PortScannerPorts = parsedPorts;
                 }
 
                 string argToLower = arg.ToLower();
@@ -319,6 +341,11 @@ namespace winPEAS.Checks
             if (IsNetworkScan && !isAllChecks)
             {
                 _systemCheckSelectedKeysHashSet.Add("networkscan");
+            }
+
+            if (CheckOnlineVulnPackages && !isAllChecks)
+            {
+                _systemCheckSelectedKeysHashSet.Add("applicationsinfo");
             }
 
             if (isAllChecks)
@@ -345,6 +372,10 @@ namespace winPEAS.Checks
                     Beaprint.PrintInit();
 
                     CheckRunner.Run(() => CreateDynamicLists(isFileSearchEnabled), IsDebug);
+
+                    Info.NetworkInfo.HackTricksHostChecker.Start(
+                        includeHostname: !DontCheckHostname,
+                        includePackages: CheckOnlineVulnPackages);
 
                     RunChecks(isAllChecks, wait);
 
@@ -616,7 +647,7 @@ namespace winPEAS.Checks
         {
             try
             {
-                if (RegistryHelper.GetRegValue("HKCU", "CONSOLE", "VirtualTerminalLevel") == "" && RegistryHelper.GetRegValue("HKCU", "CONSOLE", "VirtualTerminalLevel") == "")
+                if (RegistryHelper.GetRegValue("HKCU", "CONSOLE", "VirtualTerminalLevel") != "1")
                     Console.WriteLine(@"ANSI color bit for Windows is not set. If you are executing this from a Windows terminal inside the host you should run 'REG ADD HKCU\Console /v VirtualTerminalLevel /t REG_DWORD /d 1' and then start a new CMD");
             }
             catch (Exception ex)
@@ -631,7 +662,7 @@ namespace winPEAS.Checks
             {
                 if (RegistryHelper.GetRegValue("HKLM", @"SYSTEM\CurrentControlSet\Control\FileSystem", "LongPathsEnabled") != "1")
                 {
-                    Console.WriteLine(@"Long paths are disabled, so the maximum length of a path supported is 260 chars (this may cause false negatives when looking for files). If you are admin, you can enable it with 'REG ADD HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v VirtualTerminalLevel /t REG_DWORD /d 1' and then start a new CMD");
+                    Console.WriteLine(@"Long paths are disabled, so the maximum length of a path supported is 260 chars (this may cause false negatives when looking for files). If you are admin, you can enable it with 'REG ADD HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v LongPathsEnabled /t REG_DWORD /d 1' and then start a new CMD");
                     IsLongPath = false;
                 }
                 else
