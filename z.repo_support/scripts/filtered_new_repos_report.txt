@@ -4,63 +4,59 @@ Repository Discovery Processing Report
 
 Discovery Summary:
 -----------------
-Total Repositories Discovered: 156
+Total Repositories Discovered: 58
 Duplicates Removed: 0
-Unique Repositories: 156
-Quality Filtered (Final): 112
+Unique Repositories: 58
+Quality Filtered (Final): 18
 
 Category Distribution:
 ---------------------
-Audio & Video Capture, Conversion & Playback: 2
-Development & Scripting Tools: 58
-File & Disk Utilities: 13
-Gaming & Entertainment Tools: 3
-Network & Internet Tools: 4
-Process, Service & Startup Management: 1
-Security & Privacy Tools: 3
-System Information & Diagnostics: 2
-System Tweaks & Performance Enhancements: 13
-Uncategorized: 13
+Audio & Video Capture, Conversion & Playback: 4
+Development & Scripting Tools: 5
+File & Disk Utilities: 1
+Network & Internet Tools: 1
+System Tweaks & Performance Enhancements: 5
+Uncategorized: 2
 
 Top New Repositories:
 ------------------------------
- 1. peass-ng/PEASS-ng (19,995 ⭐, Quality: 0.52)
-    Category: Development & Scripting Tools
-    PEASS - Privilege Escalation Awesome Scripts SUITE (with col...
+ 1. subhra74/xdm (9,384 ⭐, Quality: 0.50)
+    Category: Audio & Video Capture, Conversion & Playback
+    Fast, reliable download accelerator and video downloader sin...
 
- 2. AveYo/MediaCreationTool.bat (10,234 ⭐, Quality: 0.74)
-    Category: Development & Scripting Tools
-    Universal MCT wrapper script for all Windows 10/11 versions ...
+ 2. jaikydota/kk-mix (805 ⭐, Quality: 0.48)
+    Category: Audio & Video Capture, Conversion & Playback
+    Windows 批量视频混剪工具，15 项批处理功能  |  A Windows batch video editing...
 
- 3. ShadowWhisperer/Remove-MS-Edge (5,203 ⭐, Quality: 0.74)
+ 3. boxcutter/windows-batch (762 ⭐, Quality: 0.44)
     Category: Development & Scripting Tools
-    Uninstall Microsoft Edge with an executable or batch script....
+    Virtual machine templates for Windows written in legacy JSON...
 
- 4. batsh-dev-team/Batsh (4,352 ⭐, Quality: 0.54)
+ 4. vacpp/windows11 (485 ⭐, Quality: 0.57)
+    Category: System Tweaks & Performance Enhancements
+    🪐 All-in-one Windows 10 & 11 optimization toolkit. 192 featu...
+
+ 5. AlchemistModify/Sparrow-Wallet-Enhanced (417 ⭐, Quality: 0.30)
     Category: Development & Scripting Tools
-    A language that compiles to Bash and Windows Batch...
+    Unofficial enhanced fork of Sparrow Wallet 2.3.0 (Apache-2.0...
 
- 5. YILS-LIN/short-video-factory (4,085 ⭐, Quality: 0.54)
+ 6. adityalewis/pinnacle-pixie (392 ⭐, Quality: 0.33)
+    Category: System Tweaks & Performance Enhancements
+    Pinnacle Pixie is a desktop image optimization utility for W...
+
+ 7. frankw8231/magix-sound-forge-pro-18-suite (392 ⭐, Quality: 0.31)
+    Category: Audio & Video Capture, Conversion & Playback
+    Magix Sound Forge Pro 18 Suite; audio editing and mastering ...
+
+ 8. wbansal94/bandicut-pro (390 ⭐, Quality: 0.31)
     Category: Network & Internet Tools
-    一键生成产品营销与泛内容短视频，AI批量自动剪辑，高颜值跨平台桌面端工具 One click generation of...
+    Bandicut Pro is a video cutting and joining tool from Bandic...
 
- 6. ayoisaiah/f2 (2,417 ⭐, Quality: 0.54)
-    Category: File & Disk Utilities
-    F2 is a cross-platform command-line tool for batch renaming ...
+ 9. cliemeh91/on1-resize-ai-2025 (389 ⭐, Quality: 0.31)
+    Category: Uncategorized
+    On1 Resize Ai 2025; AI-driven image upscaling utility for th...
 
- 7. m-ab-s/media-autobuild_suite (1,797 ⭐, Quality: 0.57)
+10. lake-dev-client864/rebus-farm-service (389 ⭐, Quality: 0.31)
     Category: Development & Scripting Tools
-    This Windows Batchscript helps setup a Mingw-w64 compiler en...
-
- 8. abbodi1406/BatUtil (1,421 ⭐, Quality: 0.56)
-    Category: Development & Scripting Tools
-    Collection of batch scripts utilities for Windows...
-
- 9. ios12checker/Windows-Maintenance-Tool (1,324 ⭐, Quality: 0.59)
-    Category: System Information & Diagnostics
-    A powerful, all-in-one Windows maintenance toolkit built ent...
-
-10. npocmaka/batch.scripts (1,132 ⭐, Quality: 0.72)
-    Category: Development & Scripting Tools
-    batch script utils and examples by npocmaka -...
+    Rebus Farm Service; render farm queue and job submission too...
 
