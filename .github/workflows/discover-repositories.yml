@@ -269,7 +269,10 @@ jobs:
                   SUCCESS_RATE=$(( NEW_REPOS * 100 / TOTAL_DISCOVERED ))
                 fi
         
-        # Create PR body
+            # Count changed files for PR body summary
+            FILE_COUNT=$(git diff --name-only origin/main | wc -l)
+        
+            # Create PR body - cap file listing to avoid GraphQL body size limit (65536 chars)
         cat > pr_body.md << EOF
         ## 🤖 Automated Repository Discovery & Integration
         
@@ -318,7 +321,8 @@ jobs:
         - ⚠️ Safety warnings and usage instructions
         
         ### 🔍 Files Modified
-        $(git diff --name-only origin/main | sed 's/^/- /' || echo "- Error listing files")
+            - $(git diff --name-only origin/main | head -20 | sed 's/^/- /' || echo "- Error listing files")
+            - ...and $((FILE_COUNT - 20)) more files (see workflow run summary)
         
         ---
         **Automation Details:**
